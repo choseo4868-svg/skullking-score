@@ -21,6 +21,8 @@ const save = () => store(GAME_KEY, game);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const signed = n => (n > 0 ? `+${n}` : `${n}`);
 const range = n => Array.from({ length: n }, (_, i) => i);
+const SKULL = `<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 6C18 6 9 15 9 28c0 8 4 14 10 17v7c0 2 2 4 4 4h18c2 0 4-2 4-4v-7c6-3 10-9 10-17C55 15 46 6 32 6zm-9 30a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm18 0a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm-9 7-3-6h6z"/></svg>`;
+const TITLE = `<h1>${SKULL}스컬킹 점수판</h1>`;
 
 // ---------- 화면 ----------
 
@@ -33,7 +35,7 @@ function render() {
 
 function renderResume() {
   app.innerHTML = `
-    <h1>스컬킹 점수판</h1>
+    ${TITLE}
     <div class="notice">
       진행 중인 게임이 있어요.<br>
       <b>라운드 ${game.current + 1} / ${ROUNDS}</b> · ${esc(game.players.join(', '))}
@@ -46,7 +48,7 @@ function renderSetup() {
   setup ??= { version: game?.version ?? 'new', names: load(NAMES_KEY) ?? ['', '', ''] };
   const { version, names } = setup;
   app.innerHTML = `
-    <h1>스컬킹 점수판</h1>
+    ${TITLE}
     <h2>룰 버전</h2>
     <div class="seg">
       <button data-act="version" data-v="old" aria-pressed="${version === 'old'}">구판 룰</button>
@@ -82,13 +84,15 @@ function renderPlay() {
       <span class="round">라운드 ${round} / ${ROUNDS}</span>
       <button class="icon" data-act="go" data-d="1" aria-label="다음 라운드 보기" ${r >= game.reached ? 'disabled' : ''}>▶</button>
     </div>
+    <div class="coins" aria-hidden="true">${range(ROUNDS).map(i =>
+      `<i class="${i === r ? 'now' : i <= game.reached ? 'done' : ''}"></i>`).join('')}</div>
     ${game.players.map((name, p) => {
       const e = entries[p], s = roundScore(e, round, v);
       return `<button class="row ${s == null ? 'todo' : ''}" data-act="edit" data-p="${p}">
         <span class="name">${esc(name)}</span>
         <span class="bw">예측 ${e.bid ?? '—'} · 획득 ${e.won ?? '—'}</span>
         <span class="rs ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${s == null ? '' : signed(s)}</span>
-        <span class="tot">${tot[p]}</span>
+        <span class="tot ${tot[p] < 0 ? 'neg' : ''}">${tot[p]}</span>
         <span class="rk">${rk[p]}위</span>
       </button>`;
     }).join('')}
