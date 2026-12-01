@@ -61,7 +61,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .seg button[aria-pressed="true"], .chips button[aria-pressed="true"] {
   background: var(--sel); color: var(--sel-ink); border-color: var(--sel);
 }
-.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+/* auto-fit: 숫자가 적은 초반 라운드엔 버튼이 가로로 넓어져 누르기 쉬움 */
+.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
 .names input {
   width: 100%; min-height: 48px; margin-bottom: 8px; padding: 0 12px; font: inherit; color: var(--ink);
   background: var(--card); border: 1.5px solid var(--line); border-radius: 10px;
@@ -79,17 +80,29 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   width: 48px; height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); font-size: 20px;
 }
 .link { border: 0; background: none; color: var(--muted); font-size: 15px; padding: 8px 0; }
+.info { text-align: center; color: var(--muted); font-size: 15px; margin: -6px 0 12px; }
+.info b { color: var(--ink); }
+.seg.phase { margin-bottom: 12px; }
 .row {
-  display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "name rs tot" "bw rs rk";
-  column-gap: 14px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px;
+  padding: 10px 12px 12px; margin-bottom: 8px;
   background: var(--card); border: 1.5px solid var(--line); border-radius: 12px;
 }
 .row.todo { border-style: dashed; }
-.row .name { grid-area: name; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .bw { grid-area: bw; color: var(--muted); font-size: 15px; }
-.row .rs { grid-area: rs; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
-.row .tot { grid-area: tot; text-align: right; font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
-.row .rk { grid-area: rk; text-align: right; color: var(--muted); font-size: 15px; }
+.row .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.row .name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 12px; font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 999px; padding: 0 7px; margin-left: 4px; vertical-align: 2px; }
+.row .rs { font-weight: 700; font-variant-numeric: tabular-nums; }
+.row .tot { font-family: var(--display); font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+.row .rk { color: var(--muted); font-size: 14px; min-width: 28px; text-align: right; }
+.row .chips button { min-height: 44px; }
+/* 획득 단계: 예측한 숫자를 점선 금테로 표시 */
+.row .chips button[data-bid]:not([aria-pressed="true"]) { border-color: var(--accent); border-style: dashed; }
+.row .sub { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.small {
+  min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; font-size: 14px; font-weight: 600;
+}
+.small.on { border-color: var(--accent); color: var(--accent); }
+.bar { display: flex; justify-content: space-between; }
 .pos { color: var(--pos); } .neg, .row .tot.neg { color: var(--neg); }
 .warn { color: var(--neg); font-size: 15px; margin: 4px 0 0; }
 .podium li { display: flex; justify-content: space-between; padding: 12px 14px; margin-bottom: 8px; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; font-size: 19px; }

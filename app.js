@@ -65,17 +65,25 @@ function renderSetup() {
     <div class="names">
       ${names.map((n, i) => `<input data-i="${i}" value="${esc(n)}" placeholder="플레이어 ${i + 1}" aria-label="플레이어 ${i + 1} 이름" maxlength="12">`).join('')}
     </div>
+    <p class="info" style="text-align:left;margin:4px 0 0">앉은 순서대로 적어 주세요. 1번이 첫 딜러고, 라운드마다 다음 사람에게 넘어가요.</p>
     <button class="btn" data-act="start">게임 시작</button>`;
 }
 
+// 한 화면에 전원. 예측 단계 → (모두 예측하면) 획득 단계. 획득은 예측값으로 미리 채워 틀린 사람만 고친다.
 function renderPlay() {
-  const r = game.current, round = r + 1, v = game.version;
+  const r = game.current, round = r + 1, v = game.version, n = game.players.length;
   const tot = totals(game), rk = ranks(tot);
   const entries = game.rounds[r];
-  const done = entries.every(e => e.bid != null && e.won != null);
+  const allBid = entries.every(e => e.bid != null);
+  const done = allBid && entries.every(e => e.won != null);
+  const phase = allBid && game.phase === 'won' ? 'won' : 'bid';
+  const dealer = r % n;  // 1번이 첫 딜러, 라운드마다 다음 사람
+  const bidSum = entries.reduce((s, e) => s + (e.bid ?? 0), 0);
   const wonSum = entries.reduce((s, e) => s + (e.won ?? 0), 0);
   // 신판은 크라켄으로 트릭이 사라질 수 있어 합계가 적을 수 있다
-  const warn = v === 'old' ? done && wonSum !== round : wonSum > round;
+  const warn = phase === 'won' && (v === 'old' ? done && wonSum !== round : wonSum > round);
+  const chips = (p, key, val, bid) => `<div class="chips">${range(round + 1).map(k =>
+    `<button data-act="set" data-p="${p}" data-k="${key}" data-v="${k}" aria-pressed="${val === k}" ${bid === k ? 'data-bid' : ''} aria-label="${esc(game.players[p])} ${key === 'bid' ? '예측' : '획득'} ${k}">${k}</button>`).join('')}</div>`;
 
   app.innerHTML = `
     ${saveFailed ? '<p class="warn">이 브라우저에 저장이 안 돼요. 창을 닫으면 기록이 사라집니다.</p>' : ''}
@@ -86,19 +94,51 @@ function renderPlay() {
     </div>
     <div class="coins" aria-hidden="true">${range(ROUNDS).map(i =>
       `<i class="${i === r ? 'now' : i <= game.reached ? 'done' : ''}"></i>`).join('')}</div>
+    <p class="info">카드 <b>${round}장</b> · 딜러 <b>${esc(game.players[dealer])}</b> · 첫 카드 <b>${esc(game.players[(dealer + 1) % n])}</b></p>
+    <div class="seg phase">
+      <button data-act="phase" data-v="bid" aria-pressed="${phase === 'bid'}">① 예측</button>
+      <button data-act="phase" data-v="won" aria-pressed="${phase === 'won'}" ${allBid ? '' : 'disabled'}>② 획득</button>
+    </div>
     ${game.players.map((name, p) => {
       const e = entries[p], s = roundScore(e, round, v);
-      return `<button class="row ${s == null ? 'todo' : ''}" data-act="edit" data-p="${p}">
-        <span class="name">${esc(name)}</span>
-        <span class="bw">예측 ${e.bid ?? '—'} · 획득 ${e.won ?? '—'}</span>
-        <span class="rs ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${s == null ? '' : signed(s)}</span>
-        <span class="tot ${tot[p] < 0 ? 'neg' : ''}">${tot[p]}</span>
-        <span class="rk">${rk[p]}위</span>
-      </button>`;
+      const extra = Object.entries(BONUS[v]).reduce((t, [k, pts]) => t + (e.bonus?.[k] || 0) * pts, 0);
+      const todo = phase === 'bid' ? e.bid == null : s == null;
+      return `<div class="row ${todo ? 'todo' : ''}">
+        <div class="head">
+          <span class="name">${esc(name)}${p === dealer ? '<span class="tag">딜러</span>' : ''}</span>
+          ${phase === 'won' && s != null ? `<span class="rs ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${signed(s)}</span>` : ''}
+          <span class="tot ${tot[p] < 0 ? 'neg' : ''}">${tot[p]}</span>
+          <span class="rk">${rk[p]}위</span>
+        </div>
+        ${phase === 'bid' ? chips(p, 'bid', e.bid) : `
+          ${chips(p, 'won', e.won, e.bid)}
+          <div class="sub">
+            <span>예측 ${e.bid} ${e.won == null ? '' : e.won === e.bid ? '· 맞힘' : '· 틀림'}</span>
+            <button class="small ${extra || e.adjust ? 'on' : ''}" data-act="edit" data-p="${p}">보너스${extra || e.adjust ? ` ${signed(extra + (e.adjust || 0))}` : ''}</button>
+          </div>`}
+      </div>`;
     }).join('')}
+    ${phase === 'bid' ? `<p class="info">예측 합계 ${bidSum} / 카드 ${round}장</p>` : ''}
     ${warn ? `<p class="warn">획득 합계(${wonSum})가 이번 라운드 카드 수(${round})와 안 맞아요. 확인해 주세요.</p>` : ''}
-    <button class="btn" data-act="next" ${done ? '' : 'disabled'}>${round < ROUNDS ? '다음 라운드' : '결과 보기'}</button>
-    <button class="link" data-act="home">처음으로</button>`;
+    ${phase === 'bid'
+      ? `<button class="btn" data-act="phase" data-v="won" ${allBid ? '' : 'disabled'}>플레이 끝, 획득 입력</button>`
+      : `<button class="btn" data-act="next" ${done ? '' : 'disabled'}>${round < ROUNDS ? '다음 라운드' : '결과 보기'}</button>`}
+    <div class="bar">
+      <button class="link" data-act="home">처음으로</button>
+      <button class="link" data-act="table">점수표</button>
+    </div>`;
+}
+
+function scoreTable() {
+  const tot = totals(game);
+  return `<div class="scroll"><table>
+    <thead><tr><th>라운드</th>${game.players.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
+    <tbody>${game.rounds.map((entries, i) => `<tr><td>${i + 1}</td>${entries.map(e => {
+      const s = roundScore(e, i + 1, game.version);
+      return `<td class="${s < 0 ? 'neg' : ''}">${s ?? '—'}</td>`;
+    }).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tfoot>
+  </table></div>`;
 }
 
 function renderResult() {
@@ -110,14 +150,7 @@ function renderResult() {
       ${order.map(p => `<li class="${rk[p] === 1 ? 'first' : ''}"><span>${rk[p] === 1 ? '👑 ' : ''}${rk[p]}위 ${esc(game.players[p])}</span><span>${tot[p]}</span></li>`).join('')}
     </ol>
     <h2>라운드별 점수</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>라운드</th>${game.players.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
-      <tbody>${game.rounds.map((entries, i) => `<tr><td>${i + 1}</td>${entries.map(e => {
-        const s = roundScore(e, i + 1, game.version);
-        return `<td class="${s < 0 ? 'neg' : ''}">${s ?? '—'}</td>`;
-      }).join('')}</tr>`).join('')}</tbody>
-      <tfoot><tr><td>합계</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tfoot>
-    </table></div>
+    ${scoreTable()}
     <button class="btn" data-act="rematch">같은 멤버로 새 게임</button>
     <button class="btn ghost" data-act="fix">점수 고치기</button>
     <button class="link" data-act="newGame">처음으로</button>`;
@@ -126,10 +159,6 @@ function renderResult() {
 function renderSheet() {
   const { p, entry } = draft;
   const round = game.current + 1;
-  const pick = (key, label) => `
-    <h2>${label}</h2>
-    <div class="chips">${range(round + 1).map(n =>
-      `<button data-act="pick" data-k="${key}" data-v="${n}" aria-pressed="${entry[key] === n}">${n}</button>`).join('')}</div>`;
   const step = (act, key, label, value, unit) => `
     <div class="brow">
       <span>${label} <small>${unit}</small></span>
@@ -141,10 +170,8 @@ function renderSheet() {
     </div>`;
   const score = roundScore(entry, round, game.version);
   sheet.innerHTML = `
-    <h3 id="sheet-title">${esc(game.players[p])} — 라운드 ${round}</h3>
-    ${pick('bid', '예측')}
-    ${pick('won', '획득')}
-    <h2>보너스 <small>(예측을 맞혔을 때만)</small></h2>
+    <h3 id="sheet-title">${esc(game.players[p])} 보너스 · 라운드 ${round}</h3>
+    <h2>예측 ${entry.bid} · 획득 ${entry.won} ${entry.bid === entry.won ? '' : '(틀려서 보너스는 0점, 직접 조정만 반영)'}</h2>
     ${Object.entries(BONUS[game.version]).map(([k, pts]) =>
       step('bonus', k, BONUS_LABEL[k], entry.bonus[k] || 0, `+${pts}`)).join('')}
     ${step('adjust', '', '직접 조정', signed(entry.adjust || 0), '±10')}
@@ -180,16 +207,40 @@ const actions = {
     newGame(setup.version, names);
     setup = null;
   },
-  go({ d }) { game.current += +d; save(); },
+  go({ d }) {
+    game.current += +d;
+    // 지난 라운드를 다시 볼 땐 기록이 다 있으면 획득 화면으로
+    game.phase = game.rounds[game.current].every(e => e.won != null) ? 'won' : 'bid';
+    save();
+  },
   next() {
     if (game.current < ROUNDS - 1) {
       game.current++;
       game.reached = Math.max(game.reached, game.current);
+      game.phase = 'bid';
     } else game.finished = true;
     save();
   },
+  phase({ v }) {
+    game.phase = v;
+    if (v === 'won') for (const e of game.rounds[game.current]) e.won ??= e.bid;  // 다 맞힌 걸로 시작
+    save();
+  },
+  set({ p, k, v }) {
+    const e = game.rounds[game.current][p];
+    // 획득이 예측과 같은 상태(미리 채운 값)였으면 예측을 바꿀 때 같이 따라감
+    if (k === 'bid' && e.won != null && e.won === e.bid) e.won = +v;
+    e[k] = +v;
+    save();
+  },
+  table() {
+    sheet.innerHTML = `<h3 id="sheet-title">점수표</h3>${scoreTable()}
+      <button class="btn ghost" data-act="cancel">닫기</button>`;
+    sheet.showModal();
+    return 'keep';
+  },
   rematch() { newGame(game.version, game.players); },
-  fix() { game.finished = false; game.view = 'play'; save(); },
+  fix() { game.finished = false; game.view = 'play'; game.phase = 'won'; save(); },
   edit({ p }) {
     const e = game.rounds[game.current][p];
     draft = { p: +p, entry: { bid: e.bid, won: e.won, bonus: { ...e.bonus }, adjust: e.adjust || 0 } };
@@ -197,7 +248,6 @@ const actions = {
     sheet.showModal();
     return 'keep';
   },
-  pick({ k, v }) { draft.entry[k] = +v; return 'sheet'; },
   bonus({ k, d }) { draft.entry.bonus[k] = Math.max(0, (draft.entry.bonus[k] || 0) + +d); return 'sheet'; },
   adjust({ d }) { draft.entry.adjust += +d * 10; return 'sheet'; },
   cancel() { sheet.close(); return 'keep'; },
