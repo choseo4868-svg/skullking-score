@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스컬킹 점수판</title>
+<meta name="theme-color" content="#14202b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root {
+  --bg: #f4f1ea; --card: #ffffff; --ink: #1d2630; --muted: #6b7580;
+  --line: #ddd6c8; --accent: #b8452f; --accent-ink: #ffffff;
+  --pos: #23784a; --neg: #b8452f; --sel: #14202b; --sel-ink: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11181f; --card: #1a242e; --ink: #e9e5dc; --muted: #93a0ad;
+    --line: #2c3a47; --accent: #e0694f; --accent-ink: #11181f;
+    --pos: #5cc58a; --neg: #f0836b; --sel: #e9e5dc; --sel-ink: #11181f;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+h1 { font-size: 24px; margin: 8px 0 16px; }
+h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 20px 0 8px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { opacity: .35; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn {
+  display: block; width: 100%; min-height: 54px; border: 0; border-radius: 12px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 18px; margin-top: 12px;
+}
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.seg { display: flex; gap: 8px; }
+.seg button, .chips button {
+  flex: 1; min-height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card);
+  font-weight: 600;
+}
+.seg button[aria-pressed="true"], .chips button[aria-pressed="true"] {
+  background: var(--sel); color: var(--sel-ink); border-color: var(--sel);
+}
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.names input {
+  width: 100%; min-height: 48px; margin-bottom: 8px; padding: 0 12px; font: inherit; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 10px;
+}
+.count { display: flex; align-items: center; justify-content: space-between; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper button {
+  width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card);
+  font-size: 22px; line-height: 1;
+}
+.stepper output { min-width: 40px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.top .round { font-size: 20px; font-weight: 800; }
+.icon {
+  width: 48px; height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); font-size: 20px;
+}
+.link { border: 0; background: none; color: var(--muted); font-size: 15px; padding: 8px 0; }
+.row {
+  display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "name rs tot" "bw rs rk";
+  column-gap: 14px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 12px;
+}
+.row.todo { border-style: dashed; }
+.row .name { grid-area: name; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .bw { grid-area: bw; color: var(--muted); font-size: 15px; }
+.row .rs { grid-area: rs; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+.row .tot { grid-area: tot; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.row .rk { grid-area: rk; text-align: right; color: var(--muted); font-size: 15px; }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+.warn { color: var(--neg); font-size: 15px; margin: 4px 0 0; }
+.podium li { display: flex; justify-content: space-between; padding: 12px 14px; margin-bottom: 8px; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; font-weight: 700; }
+.podium li.first { border-color: var(--accent); }
+.podium { list-style: none; padding: 0; margin: 0; }
+.scroll { overflow-x: auto; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; color: var(--muted); }
+tfoot td { font-weight: 800; border-bottom: 0; }
+.notice { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+dialog {
+  width: 100%; max-width: 560px; margin: auto auto 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0; border-radius: 18px 18px 0 0; background: var(--bg); color: var(--ink); max-height: 92vh;
+}
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h3 { margin: 0 0 4px; font-size: 19px; }
+.brow { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+.brow small { color: var(--muted); }
+.actions { display: flex; gap: 8px; }
+.actions .btn { flex: 1; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
