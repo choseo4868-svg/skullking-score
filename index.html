@@ -6,8 +6,8 @@
 <title>스컬킹 점수판</title>
 <meta name="theme-color" content="#0f2a33">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <!-- crossorigin: 서비스워커가 글꼴을 캐시해 오프라인에서도 쓰게 함 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" crossorigin>
@@ -32,6 +32,15 @@ body {
   background: radial-gradient(120% 60% at 50% 0%, #17414d 0%, var(--bg) 70%) var(--bg) fixed;
   font: 17px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+/* 첫 화면에만 해적선 그림. 숫자 입력 화면엔 넣지 않는다. (iOS는 background-attachment: fixed를 무시해서 고정 레이어로) */
+body.harbor::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(to bottom, rgba(15,42,51,.25), rgba(15,42,51,0) 40%), url(img/bg.webp) center bottom / cover no-repeat;
+}
+.chest {
+  display: block; width: 180px; height: 180px; margin: 0 auto -6px;
+  -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 71%); mask-image: radial-gradient(circle, #000 52%, transparent 71%);
 }
 h1, .round, .row .tot, .podium li, dialog h3 { font-family: var(--display); font-weight: 400; letter-spacing: .01em; }
 h1 { display: flex; align-items: center; gap: 10px; color: var(--accent); }

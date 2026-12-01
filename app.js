@@ -27,6 +27,7 @@ const TITLE = `<h1>${SKULL}스컬킹 점수판</h1>`;
 // ---------- 화면 ----------
 
 function render() {
+  document.body.classList.toggle('harbor', !game || (!game.finished && game.view !== 'play'));
   if (!game) return renderSetup();
   if (game.finished) return renderResult();
   if (game.view === 'play') return renderPlay();
@@ -145,6 +146,7 @@ function renderResult() {
   const tot = totals(game), rk = ranks(tot);
   const order = range(game.players.length).sort((a, b) => tot[b] - tot[a]);
   app.innerHTML = `
+    <img class="chest" src="img/chest.webp" alt="" width="180" height="180">
     <h1>최종 결과</h1>
     <ol class="podium">
       ${order.map(p => `<li class="${rk[p] === 1 ? 'first' : ''}"><span>${rk[p] === 1 ? '👑 ' : ''}${rk[p]}위 ${esc(game.players[p])}</span><span>${tot[p]}</span></li>`).join('')}
